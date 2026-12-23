@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم adomax | إدارة الموقع والإعلانات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .admin-wrap { padding: 36px 0 64px; }
+    .login-card { max-width: 420px; margin: 72px auto; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 20px;
+    }
+    .stat-val { font-size: 2rem; font-weight: 800; color: var(--accent); line-height: 1.2; }
+    .stat-lbl { color: var(--text-secondary); font-size: 0.92rem; }
+    .form-grid { display: grid; gap: 18px; }
+    .field { display: grid; gap: 6px; }
+    .field label { font-size: 0.92rem; font-weight: 700; color: var(--text-primary); }
+    .field input, .field textarea {
+      width: 100%; padding: 10px 12px; border-radius: 9px;
+      background: #070b0d; border: 1px solid var(--border-strong);
+      color: var(--text-primary); font-family: inherit; font-size: 0.94rem;
+    }
+    .field textarea { min-height: 82px; direction: ltr; font-family: "Consolas", monospace; font-size: 0.85rem; }
+    .field-hint { font-size: 0.82rem; color: var(--text-muted); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; background: #070b0d; border: 1px solid var(--border-subtle); border-radius: 10px;
+    }
+    .switch-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .hidden { display: none !important; }
+    @media (max-width: 720px) { .stats-grid, .row-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a href="/" class="brand">
+        <span class="brand-mark">AX</span>
+        <span>لوحة تحكم adomax</span>
+      </a>
+      <div style="display:flex; gap:10px;">
+        <a href="/" class="btn btn-secondary btn-sm">عرض الموقع</a>
+        <button id="logout-btn" type="button" class="btn btn-secondary btn-sm hidden">تسجيل خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-wrap">
+    <!-- Login View -->
+    <section id="login-view" class="card login-card">
+      <h1 style="margin:0 0 8px; font-size:1.45rem;">تسجيل دخول الإدارة</h1>
+      <p style="margin:0 0 18px; color:var(--text-secondary); font-size:0.92rem;">
+        كلمة المرور الافتراضية: <code>adomax2026</code> (يمكنك تغييرها بعد الدخول).
+      </p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="login-password">كلمة المرور</label>
+          <input id="login-password" type="password" placeholder="أدخل كلمة المرور" />
+        </div>
+        <button id="login-btn" type="button" class="btn btn-primary">دخول</button>
+        <div id="login-msg" class="toast" role="status"></div>
+      </div>
+    </section>
+
+    <!-- Dashboard View -->
+    <section id="dashboard-view" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div id="stat-views" class="stat-val">0</div>
+          <div class="stat-lbl">زيارات الصفحة</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-downloads" class="stat-val">0</div>
+          <div class="stat-lbl">مرات التحميل</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <h2 style="margin:0 0 16px; font-size:1.25rem;">إعدادات الموقع والتحميل</h2>
+        <div class="form-grid">
+          <div class="row-2">
+            <div class="field">
+              <label for="cfg-brand">اسم الأداة</label>
+              <input id="cfg-brand" type="text" />
+            </div>
+            <div class="field">
+              <label for="cfg-version">رقم الإصدار</label>
+              <input id="cfg-version" type="text" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cfg-title">العنوان الرئيسي</label>
+            <input id="cfg-title" type="text" />
+          </div>
+
+          <div class="field">
+            <label for="cfg-subtitle">الوصف أسفل العنوان</label>
+            <textarea id="cfg-subtitle" style="direction:rtl; font-family:inherit; min-height:70px;"></textarea>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="cfg-mirror">رابط تحميل خارجي (اختياري)</label>
+              <input id="cfg-mirror" type="url" placeholder="اتركه فارغاً للتحميل المباشر من السيرفر" />
+              <span class="field-hint">يمكنك وضع رابط MediaFire / Google Drive / GitHub Release هنا.</span>
+            </div>
+            <div class="field">
+              <label for="cfg-countdown">مؤقت انتظار التحميل (بالثواني)</label>
+              <input id="cfg-countdown" type="number" min="0" max="30" />
+              <span class="field-hint">مثلاً 5 ثواني لعرض إعلان واحد قبل بدء التحميل (0 = تحميل فوري).</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <h2 style="margin:0 0 16px; font-size:1.25rem;">إعدادات الربح والإعلانات (AdSense / Adsterra / Monetag)</h2>
+        <div class="form-grid">
+          <label class="switch-row">
+            <span>تفعيل عرض الإعلانات في الموقع</span>
+            <input id="cfg-ads-enabled" type="checkbox" />
+          </label>
+          <div class="field">
+            <label for="cfg-ad-top">كود الإعلان العلوي (أسفل الهيدر)</label>
+            <textarea id="cfg-ad-top" placeholder="الصق كود HTML / Script للإعلان هنا"></textarea>
+          </div>
+          <div class="field">
+            <label for="cfg-ad-middle">كود الإعلان الأوسط (بين المميزات والأمان)</label>
+            <textarea id="cfg-ad-middle" placeholder="الصق كود HTML / Script للإعلان هنا"></textarea>
+          </div>
+          <div class="field">
+            <label for="cfg-ad-footer">كود الإعلان السفلي (فوق الفوتر)</label>
+            <textarea id="cfg-ad-footer" placeholder="الصق كود HTML / Script للإعلان هنا"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 14px; font-size:1.2rem;">الأمان وتغيير كلمة المرور</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="cfg-new-pass">كلمة مرور جديدة (اتركها فارغة إذا لا تريد تغييرها)</label>
+            <input id="cfg-new-pass" type="password" placeholder="••••••••" />
+          </div>
+          <div style="display:flex; gap:12px; align-items:center;">
+            <button id="save-btn" type="button" class="btn btn-primary">حفظ التغييرات</button>
+            <span id="save-toast" class="toast" style="margin:0;"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const loginView = document.getElementById("login-view");
+    const dashView = document.getElementById("dashboard-view");
+    const logoutBtn = document.getElementById("logout-btn");
+    const loginMsg = document.getElementById("login-msg");
+
+    async function loadState() {
+      const res = await fetch("/api/admin/state");
+      if (res.status === 401) {
+        loginView.classList.remove("hidden");
+        dashView.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
+        return;
+      }
+      const data = await res.json();
+      loginView.classList.add("hidden");
+      dashView.classList.remove("hidden");
+      logoutBtn.classList.remove("hidden");
+
+      document.getElementById("stat-views").textContent = data.stats.page_views;
+      document.getElementById("stat-downloads").textContent = data.stats.downloads_count;
+      const c = data.config;
+      document.getElementById("cfg-brand").value = c.brand_name || "";
+      document.getElementById("cfg-version").value = c.version || "";
+      document.getElementById("cfg-title").value = c.hero_title || "";
+      document.getElementById("cfg-subtitle").value = c.hero_subtitle || "";
+      document.getElementById("cfg-mirror").value = c.external_mirror_url || "";
+      document.getElementById("cfg-countdown").value = c.countdown_seconds ?? 0;
+      document.getElementById("cfg-ads-enabled").checked = !!c.ads_enabled;
+      document.getElementById("cfg-ad-top").value = c.ad_top_html || "";
+      document.getElementById("cfg-ad-middle").value = c.ad_middle_html || "";
+      document.getElementById("cfg-ad-footer").value = c.ad_footer_html || "";
+    }
+
+    document.getElementById("login-btn").addEventListener("click", async () => {
+      const password = document.getElementById("login-password").value;
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      if (res.ok) {
+        loginMsg.textContent = "";
+        await loadState();
+      } else {
+        const err = await res.json();
+        loginMsg.textContent = err.error || "فشل تسجيل الدخول";
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await fetch("/api/admin/logout", { method: "POST" });
+      await loadState();
+    });
+
+    document.getElementById("save-btn").addEventListener("click", async () => {
+      const payload = {
+        brand_name: document.getElementById("cfg-brand").value,
+        version: document.getElementById("cfg-version").value,
+        hero_title: document.getElementById("cfg-title").value,
+        hero_subtitle: document.getElementById("cfg-subtitle").value,
+        external_mirror_url: document.getElementById("cfg-mirror").value,
+        countdown_seconds: Number(document.getElementById("cfg-countdown").value || 0),
+        ads_enabled: document.getElementById("cfg-ads-enabled").checked,
+        ad_top_html: document.getElementById("cfg-ad-top").value,
+        ad_middle_html: document.getElementById("cfg-ad-middle").value,
+        ad_footer_html: document.getElementById("cfg-ad-footer").value,
+        new_password: document.getElementById("cfg-new-pass").value,
+      };
+      const res = await fetch("/api/admin/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const toast = document.getElementById("save-toast");
+      if (res.ok) {
+        toast.textContent = "تم حفظ التغييرات بنجاح.";
+        document.getElementById("cfg-new-pass").value = "";
+      } else {
+        toast.textContent = "حدث خطأ أثناء الحفظ.";
+      }
+      setTimeout(() => { toast.textContent = ""; }, 3000);
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
