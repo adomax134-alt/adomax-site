@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://adomax134-alt.github.io/adomax-site/sitemap.xml
