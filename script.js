@@ -52,6 +52,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function hydrateFromServer() {
+    if (window.location.hostname.endsWith("github.io")) return;
     try {
       const res = await fetch("/api/public-config");
       if (!res.ok) return;
