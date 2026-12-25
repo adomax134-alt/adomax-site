@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#10b981" />
+  <title>مُطَمِّن العائلة | مشاركة الموقع</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>مُطَمِّن العائلة</h1>
+    <span class="badge">مباشر بموافقة الطرفين</span>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>معرفة مكان أخوك / أختك على الخريطة</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="family-code">كود العائلة المشترك</label>
+          <input id="family-code" type="text" value="MYFAM" placeholder="مثلاً: MYFAM" />
+        </div>
+        <div class="field">
+          <label for="target-phone">رقم موبايل أخوك / أختك</label>
+          <input id="target-phone" type="tel" placeholder="مثلاً: 01012345678" />
+        </div>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button id="connect-btn" type="button" class="btn btn-primary">عرض المكان على الخريطة</button>
+      </div>
+      <div id="track-status" class="status" role="status"></div>
+      <div id="map" style="margin-top:10px;"></div>
+      <div id="members-list" class="member-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>مشاركة موقعي (يُفتح على موبايل أخوك/أختك)</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="my-name">الاسم</label>
+          <input id="my-name" type="text" placeholder="مثلاً: أحمد" />
+        </div>
+        <div class="field">
+          <label for="my-phone">رقم الموبايل</label>
+          <input id="my-phone" type="tel" placeholder="01012345678" />
+        </div>
+      </div>
+
+      <label class="consent-row">
+        <input id="consent-check" type="checkbox" />
+        <span>أوافق بمحض إرادتي على مشاركة موقعي الجغرافي (GPS) مع عائلتي المشتركين في نفس كود العائلة.</span>
+      </label>
+
+      <div class="btn-row">
+        <button id="start-share-btn" type="button" class="btn btn-primary">بدء مشاركة موقعي</button>
+        <button id="stop-share-btn" type="button" class="btn btn-danger">إيقاف المشاركة</button>
+      </div>
+      <div id="share-status" class="status" role="status"></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

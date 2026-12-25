@@ -1,0 +1,10 @@
+{
+  "name": "مُطَمِّن العائلة | مشاركة الموقع",
+  "short_name": "مُطَمِّن",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1114",
+  "theme_color": "#10b981",
+  "lang": "ar",
+  "dir": "rtl"
+}
