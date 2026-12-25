@@ -82,6 +82,14 @@ body {
   font-size: 0.95rem;
 }
 
+.brand-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
 .nav-links {
   display: flex;
   align-items: center;
