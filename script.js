@@ -1,123 +1,78 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const checkboxes = document.querySelectorAll(".sim-check");
-  const meterFill = document.getElementById("meter-fill");
-  const meterScore = document.getElementById("meter-score");
-  const copyBtn = document.getElementById("copy-cmd-btn");
-  const buildCmd = document.getElementById("build-cmd");
-  const toast = document.getElementById("copy-toast");
-  const heroDownloadBtn = document.getElementById("hero-download-btn");
-  const navDownloadBtn = document.getElementById("nav-download-btn");
-  const downloadStatus = document.getElementById("download-status");
+  const appsGrid = document.getElementById("apps-grid");
+  const searchInput = document.getElementById("app-search");
+  const tabButtons = document.querySelectorAll(".tab-btn");
 
-  let countdownSeconds = 0;
+  let allApps = [];
+  let activeFilter = "all";
 
-  function updateMeter() {
-    if (!meterFill || !meterScore) return;
-    const total = checkboxes.length;
-    let active = 0;
-    checkboxes.forEach((cb) => {
-      if (cb.checked) active += 1;
+  function renderApps() {
+    if (!appsGrid) return;
+    const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+
+    const filtered = allApps.filter((app) => {
+      const matchesCat = activeFilter === "all" || app.category === activeFilter;
+      const matchesQuery =
+        !query ||
+        app.name.toLowerCase().includes(query) ||
+        app.description.toLowerCase().includes(query) ||
+        app.category_label.toLowerCase().includes(query);
+      return matchesCat && matchesQuery;
     });
-    const pct = total > 0 ? Math.round((active / total) * 100) : 0;
-    meterFill.style.width = `${pct}%`;
-    meterScore.textContent = `${pct}% جاهزية`;
-  }
 
-  checkboxes.forEach((cb) => cb.addEventListener("change", updateMeter));
-  updateMeter();
-
-  if (copyBtn && buildCmd && toast) {
-    copyBtn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(buildCmd.textContent.trim());
-        toast.textContent = "تم نسخ أمر التحويل بنجاح.";
-      } catch {
-        toast.textContent = "تعذر النسخ التلقائي — يمكنك تحديد الأمر ونسخه يدوياً.";
-      }
-      setTimeout(() => {
-        toast.textContent = "";
-      }, 3000);
-    });
-  }
-
-  function injectAdSlot(elId, html) {
-    const el = document.getElementById(elId);
-    if (!el) return;
-    if (!html || !html.trim()) {
-      el.classList.add("hidden");
+    if (filtered.length === 0) {
+      appsGrid.innerHTML = '<div class="card">لا توجد تطبيقات مطابقة لبحثك حالياً.</div>';
       return;
     }
-    el.innerHTML = html;
-    el.classList.remove("hidden");
+
+    appsGrid.innerHTML = "";
+    filtered.forEach((app) => {
+      const card = document.createElement("article");
+      card.className = "card app-card";
+      card.innerHTML = `
+        <div>
+          <div class="app-card-top">
+            <span class="app-badge">${app.category_label}</span>
+            <span class="app-meta">v${app.version} · ${app.size}</span>
+          </div>
+          <h3>${app.name}</h3>
+          <p>${app.description}</p>
+        </div>
+        <div class="app-actions">
+          <a href="${app.download_url}" download class="btn btn-primary btn-sm">${app.download_label}</a>
+          ${
+            app.secondary_url
+              ? `<a href="${app.secondary_url}" class="btn btn-secondary btn-sm">${app.secondary_label}</a>`
+              : ""
+          }
+        </div>
+      `;
+      appsGrid.appendChild(card);
+    });
   }
 
-  async function hydrateFromServer() {
-    if (window.location.hostname.endsWith("github.io")) return;
-    try {
-      const res = await fetch("/api/public-config");
-      if (!res.ok) return;
-      const data = await res.json();
-      const cfg = data.config || {};
-      const stats = data.stats || {};
+  tabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      tabButtons.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter || "all";
+      renderApps();
+    });
+  });
 
-      const titleEl = document.getElementById("hero-title");
-      const subEl = document.getElementById("hero-subtitle");
-      const verEl = document.getElementById("meta-version");
-      const dlEl = document.getElementById("meta-downloads");
-
-      if (titleEl && cfg.hero_title) titleEl.textContent = cfg.hero_title;
-      if (subEl && cfg.hero_subtitle) subEl.textContent = cfg.hero_subtitle;
-      if (verEl && cfg.version) verEl.textContent = cfg.version;
-      if (dlEl && typeof stats.downloads_count === "number") {
-        dlEl.textContent = String(stats.downloads_count);
-      }
-
-      if (heroDownloadBtn) {
-        heroDownloadBtn.setAttribute("href", "/download");
-        heroDownloadBtn.removeAttribute("download");
-      }
-      if (navDownloadBtn) {
-        navDownloadBtn.setAttribute("href", "/download");
-        navDownloadBtn.removeAttribute("download");
-      }
-
-      countdownSeconds = Number(cfg.countdown_seconds || 0);
-
-      if (cfg.ads_enabled) {
-        injectAdSlot("ad-slot-top", cfg.ad_top_html);
-        injectAdSlot("ad-slot-middle", cfg.ad_middle_html);
-        injectAdSlot("ad-slot-footer", cfg.ad_footer_html);
-      }
-    } catch {
-      // Static fallback when opened without server.py
-    }
+  if (searchInput) {
+    searchInput.addEventListener("input", renderApps);
   }
 
-  function handleDownloadClick(e) {
-    if (countdownSeconds <= 0) return;
-    e.preventDefault();
-    let remaining = countdownSeconds;
-    if (downloadStatus) {
-      downloadStatus.textContent = `جاري تجهيز رابط التحميل خلال ${remaining} ثوانٍ...`;
-    }
-    const timer = setInterval(() => {
-      remaining -= 1;
-      if (remaining > 0) {
-        if (downloadStatus) {
-          downloadStatus.textContent = `جاري تجهيز رابط التحميل خلال ${remaining} ثوانٍ...`;
-        }
-      } else {
-        clearInterval(timer);
-        if (downloadStatus) {
-          downloadStatus.textContent = "بدأ التحميل الآن!";
-        }
-        window.location.href = "/download";
+  fetch("apps.json")
+    .then((res) => res.json())
+    .then((data) => {
+      allApps = Array.isArray(data) ? data : [];
+      renderApps();
+    })
+    .catch(() => {
+      if (appsGrid) {
+        appsGrid.innerHTML = '<div class="card">تعذر تحميل قائمة التطبيقات، يرجى تحديث الصفحة.</div>';
       }
-    }, 1000);
-  }
-
-  if (heroDownloadBtn) heroDownloadBtn.addEventListener("click", handleDownloadClick);
-  if (navDownloadBtn) navDownloadBtn.addEventListener("click", handleDownloadClick);
-
-  hydrateFromServer();
+    });
 });

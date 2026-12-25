@@ -1,0 +1,28 @@
+[
+  {
+    "id": "adomax-pes2019",
+    "name": "adomax — مُسرّع بيس 2019",
+    "category": "windows",
+    "category_label": "كمبيوتر (Windows)",
+    "version": "1.0",
+    "size": "9 KB",
+    "description": "أداة خفيفة وآمنة لتسريع لعبة PES 2019 على الأجهزة الضعيفة عبر رفع أولوية المعالج، تفعيل خطة الطاقة القصوى، وتنظيف الملفات المؤقتة بدون أي تعديل على ملفات اللعبة.",
+    "download_url": "downloads/adomax.zip",
+    "download_label": "تحميل للكمبيوتر (ZIP)",
+    "secondary_url": "#safety",
+    "secondary_label": "تقرير الأمان"
+  },
+  {
+    "id": "motamen-family",
+    "name": "مُطَمِّن العائلة — خريطة العائلة",
+    "category": "android",
+    "category_label": "موبايل (Android)",
+    "version": "1.1",
+    "size": "111 KB",
+    "description": "تطبيق أندرويد خفيف للاطمئنان على العائلة ومعرفة أماكنهم على الخريطة الحية بموافقة الطرفين باستخدام كود عائلة سري.",
+    "download_url": "downloads/MotamenFamily.apk",
+    "download_label": "تحميل للأندرويد (APK)",
+    "secondary_url": "family/",
+    "secondary_label": "فتح نسخة المتصفح"
+  }
+]

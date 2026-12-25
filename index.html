@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>adomax | مُسرّع بيس 2019 للأجهزة الضعيفة</title>
-  <meta name="description" content="حمّل أداة adomax المجانية والآمنة لتسريع لعبة بيس 2019 وتقليل التقطيع على الأجهزة الضعيفة في ويندوز." />
+  <title>adomax | متجر ومكتبة التطبيقات والأدوات المجانية</title>
+  <meta name="description" content="مكتبة adomax لتحميل التطبيقات والأدوات المجانية والآمنة للكمبيوتر والأندرويد مباشرة." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -18,101 +18,43 @@
         <span>adomax</span>
       </a>
       <nav class="nav-links" aria-label="التنقل الرئيسي">
-        <a href="#features">المميزات</a>
+        <a href="#apps">التطبيقات</a>
         <a href="#safety">الأمان</a>
-        <a href="#install">طريقة التشغيل</a>
+        <a href="#howto">طريقة التثبيت</a>
       </nav>
-      <a id="nav-download-btn" href="downloads/adomax.zip" download class="btn btn-primary btn-sm">
-        تحميل adomax
-      </a>
+      <a href="#apps" class="btn btn-primary btn-sm">تصفح التطبيقات</a>
     </div>
   </header>
 
-  <div id="ad-slot-top" class="ad-slot container hidden"></div>
-
   <main id="top">
-    <section class="hero">
-      <div class="container hero-grid">
-        <div>
-          <h1 id="hero-title">شغّل بيس 2019 بسلاسة على الأجهزة الضعيفة</h1>
-          <p id="hero-subtitle" class="hero-subtitle">
-            أداة خفيفة وآمنة لنظام ويندوز تضبط أولوية المعالج وخطة الطاقة وتعطّل عمليات الخلفية المسببة للتقطيع قبل تشغيل اللعبة — بدون أي تعديل على ملفات PES 2019.
-          </p>
-          <div class="hero-actions">
-            <a id="hero-download-btn" href="downloads/adomax.zip" download class="btn btn-primary">
-              تحميل مجاني (adomax.zip)
-            </a>
-            <a href="#safety" class="btn btn-secondary">
-              تقرير الأمان وطريقة العمل
-            </a>
-          </div>
-          <div id="download-status" class="toast" role="status" aria-live="polite"></div>
-          <div class="meta-row">
-            <span>النظام: <strong>Windows 10 / 11</strong></span>
-            <span>الإصدار: <strong id="meta-version">1.0</strong></span>
-            <span>التحميلات: <strong id="meta-downloads">0</strong></span>
+    <section class="hero" style="padding:52px 0 36px;">
+      <div class="container">
+        <h1>مكتبة adomax للتطبيقات والأدوات</h1>
+        <p class="hero-subtitle">
+          منصة واحدة تجمع كل تطبيقاتنا وأدواتنا المجانية للكمبيوتر (Windows) والموبايل (Android APK) — سريعة، خفيفة، ومفحوصة بالكامل للتحميل المباشر.
+        </p>
+
+        <div class="hub-controls">
+          <input
+            id="app-search"
+            type="search"
+            class="hub-search"
+            placeholder="ابحث عن تطبيق أو أداة..."
+            aria-label="ابحث عن تطبيق"
+          />
+          <div class="hub-tabs" role="tablist" aria-label="تصنيف التطبيقات">
+            <button type="button" class="tab-btn active" data-filter="all">الكل</button>
+            <button type="button" class="tab-btn" data-filter="windows">كمبيوتر (Windows)</button>
+            <button type="button" class="tab-btn" data-filter="android">موبايل (Android)</button>
           </div>
         </div>
-
-        <aside class="preview-card" aria-label="محاكاة خيارات الأداة">
-          <div class="preview-header">
-            <span>لوحة تحسين الأداء</span>
-            <span class="status-tag">جاهز للتشغيل</span>
-          </div>
-          <div class="sim-list">
-            <label class="sim-item">
-              <span class="sim-label">أولوية معالج عالية (High Priority)</span>
-              <input type="checkbox" class="sim-check" checked />
-            </label>
-            <label class="sim-item">
-              <span class="sim-label">خطة الطاقة القصوى (High Performance)</span>
-              <input type="checkbox" class="sim-check" checked />
-            </label>
-            <label class="sim-item">
-              <span class="sim-label">تعطيل Fullscreen Optimizations</span>
-              <input type="checkbox" class="sim-check" checked />
-            </label>
-            <label class="sim-item">
-              <span class="sim-label">تعطيل تسجيل الخلفية Game DVR</span>
-              <input type="checkbox" class="sim-check" checked />
-            </label>
-            <label class="sim-item">
-              <span class="sim-label">تنظيف الملفات المؤقتة (%TEMP%)</span>
-              <input type="checkbox" class="sim-check" checked />
-            </label>
-          </div>
-          <div class="sim-meter">
-            <div class="meter-top">
-              <span>مستوى التحسين المختار</span>
-              <strong id="meter-score">100% جاهزية</strong>
-            </div>
-            <div class="meter-track">
-              <div id="meter-fill" class="meter-fill"></div>
-            </div>
-          </div>
-        </aside>
       </div>
     </section>
 
-    <section id="features" class="section">
+    <section id="apps" class="section" style="padding-top:24px; border-top:none;">
       <div class="container">
-        <div class="section-head">
-          <h2>ماذا تقدم الأداة لجهازك؟</h2>
-          <p>تحسينات حقيقية ومجربة على ويندوز لتقليل التقطيع وتحسين استقرار الإطارات.</p>
-        </div>
-        <div class="features-grid">
-          <article class="card">
-            <h3>أولوية المعالج القصوى</h3>
-            <p>تشغّل ملف PES2019.exe بأولوية High Priority حتى لا تسرق البرامج الجانبية قوة المعالج أثناء المباراة.</p>
-          </article>
-          <article class="card">
-            <h3>منع تقطيع ويندوز 10 و 11</h3>
-            <p>تعطّل ميزة Fullscreen Optimizations و Game DVR لتقليل التأخير المفاجئ وهبوط الفريمات.</p>
-          </article>
-          <article class="card">
-            <h3>تنظيف ومراقبة الرام</h3>
-            <p>تنظف الملفات المؤقتة بضغطة واحدة وتعرض استهلاك الذاكرة مباشرة مع زر سريع لفتح Settings.exe.</p>
-          </article>
+        <div id="apps-grid" class="apps-grid">
+          <div class="card">جاري تحميل التطبيقات...</div>
         </div>
       </div>
     </section>
@@ -130,89 +72,55 @@
       <script data-cfasync="false" src="https://bauval.org/22/eaec5f8a3170f319e89d0ca771605df5"></script>
     </div>
 
-    <section id="mobile-app" class="section">
-      <div class="container">
-        <div class="section-head">
-          <h2>تطبيق الموبايل: مُطَمِّن العائلة (Android APK)</h2>
-          <p>تطبيق أندرويد خفيف لمشاركة الموقع الجغرافي بين أفراد العائلة على الخريطة بموافقة الطرفين.</p>
-        </div>
-        <div class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px;">
-          <div style="max-width:56ch;">
-            <h3 style="margin-bottom:8px;">متاح الآن للتحميل المباشر (الإصدار 1.1)</h3>
-            <p>يعمل على جميع هواتف أندرويد مع خريطة تفاعلية وبحث برقم الموبايل داخل كود العائلة السري.</p>
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:12px;">
-            <a id="apk-download-btn" href="downloads/MotamenFamily.apk" download class="btn btn-primary">
-              تحميل تطبيق الأندرويد (APK)
-            </a>
-            <a href="family/" class="btn btn-secondary">
-              فتح نسخة المتصفح
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section id="safety" class="section">
       <div class="container">
         <div class="section-head">
-          <h2>أمان 100% على جهازك وحسابك</h2>
-          <p>تم تصميم الأداة بشفافية كاملة وبأبسط صلاحيات ممكنة.</p>
+          <h2>أمان 100% على جهازك وموبايلك</h2>
+          <p>كل أداة وتطبيق في مكتبة adomax مبني بشفافية كاملة وبأقل صلاحيات ممكنة.</p>
         </div>
         <div class="safety-box">
           <ul class="safety-list">
-            <li>لا تتصل بالإنترنت ولا تجمع أي بيانات من جهازك.</li>
-            <li>لا تعدّل أي ملف من ملفات لعبة PES 2019 الأصلية.</li>
-            <li>لا تحتاج صلاحيات مدير (Admin) ولا تمس ملفات النظام.</li>
+            <li>روابط تحميل مباشرة بدون نوافذ منبثقة أو ملفات مضللة.</li>
+            <li>أدوات الكمبيوتر لا تعدّل ملفات النظام أو الألعاب الأصلية.</li>
           </ul>
           <ul class="safety-list">
-            <li>تستخدم أولوية High الآمنة وليس Realtime التي تسبب تجمد الماوس.</li>
-            <li>تستبدل خطة الطاقة بأداة powercfg الرسمية في ويندوز.</li>
-            <li>تحتوي على زر "استعادة الافتراضي" لإرجاع كل شيء بضغطة واحدة.</li>
+            <li>تطبيقات الأندرويد تعمل بموافقة المستخدم الصريحة فقط.</li>
+            <li>تحديثات مستمرة وإضافة تطبيقات جديدة في نفس المكتبة.</li>
           </ul>
         </div>
       </div>
     </section>
 
-    <section id="install" class="section">
+    <section id="howto" class="section">
       <div class="container">
         <div class="section-head">
-          <h2>طريقة التشغيل في 3 خطوات</h2>
-          <p>تعمل مباشرة على ويندوز باستخدام Python 3 بدون تثبيت أي مكتبات إضافية.</p>
+          <h2>طريقة التحميل والتشغيل</h2>
+          <p>خطوات بسيطة لتشغيل أي برنامج أو تطبيق من المكتبة.</p>
         </div>
         <div class="steps-grid">
           <article class="card">
             <span class="step-num">الخطوة 01</span>
-            <h3>فك الضغط</h3>
-            <p>حمّل ملف adomax.zip وفك الضغط عنه في أي مجلد على جهازك.</p>
+            <h3>اختر التطبيق</h3>
+            <p>ابحث أو اختر تصنيف الكمبيوتر أو الموبايل واضغط على زر التحميل المباشر.</p>
           </article>
           <article class="card">
             <span class="step-num">الخطوة 02</span>
-            <h3>شغّل الأداة</h3>
-            <p>اضغط مرتين على ملف run_windows.bat لتفتح واجهة adomax مباشرة.</p>
+            <h3>التثبيت</h3>
+            <p>على الكمبيوتر فك الضغط وشغّل run_windows.bat، وعلى الأندرويد ثبّت ملف الـ APK.</p>
           </article>
           <article class="card">
             <span class="step-num">الخطوة 03</span>
-            <h3>ابدأ اللعب</h3>
-            <p>اختر مسار PES2019.exe (أو اضغط بحث تلقائي) ثم اضغط "تسريع وتشغيل".</p>
+            <h3>جاهز للعمل</h3>
+            <p>استمتع بالتطبيق فوراً، وتابع الصفحة لكل إصداراتنا الجديدة.</p>
           </article>
         </div>
-
-        <div class="code-box">
-          <code id="build-cmd">pip install pyinstaller &amp;&amp; pyinstaller --onefile --windowed --name "adomax" main.py</code>
-          <button id="copy-cmd-btn" type="button" class="btn btn-secondary btn-sm">نسخ أمر التحويل إلى EXE</button>
-        </div>
-        <div id="copy-toast" class="toast" role="status" aria-live="polite"></div>
       </div>
     </section>
   </main>
 
-  <div id="ad-slot-footer" class="ad-slot container hidden"></div>
-
   <footer class="site-footer">
     <div class="container">
-      adomax — أداة مفتوحة المصدر لتحسين أداء بيس 2019 على الأجهزة الضعيفة
-      · <a href="/admin" style="color:var(--text-secondary); text-decoration:none;">لوحة التحكم</a>
+      adomax — مكتبة التطبيقات والأدوات المجانية للكمبيوتر والموبايل
     </div>
   </footer>
 
