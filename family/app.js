@@ -141,12 +141,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const code = familyCodeInput.value.trim();
     const phone = targetPhoneInput.value.trim();
     if (!code || !phone) {
-      trackStatus.textContent = "اكتب كود العائلة ورقم موبايل أخوك/أختك أولاً.";
+      trackStatus.textContent = "اكتب كود العائلة ورقم الموبايل المطلوب أولاً.";
       return;
     }
 
     const targetId = makePeerId(code, phone);
-    trackStatus.textContent = "جاري الاتصال بموبايل أخوك/أختك...";
+    trackStatus.textContent = "جاري الاتصال بموبايل الفرد...";
 
     if (!clientPeer || clientPeer.destroyed) {
       clientPeer = new Peer();
@@ -168,7 +168,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
     conn.on("error", () => {
-      trackStatus.textContent = "تأكد أن أخاك فاتح التطبيق ومفعّل مشاركة الموقع بنفس الكود.";
+      trackStatus.textContent = "تأكد أن الطرف الآخر فاتح التطبيق ومفعّل مشاركة الموقع بنفس الكود.";
     });
   }
 });
