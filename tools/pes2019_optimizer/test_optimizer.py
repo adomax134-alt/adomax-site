@@ -8,12 +8,16 @@ from pathlib import Path
 
 from optimizer import (
     BoosterConfig,
+    StepResult,
+    build_report,
     clean_temp_files,
     find_pes2019_exe,
     find_settings_exe,
     get_ram_usage,
     load_config,
+    reset_dll_directory,
     save_config,
+    weak_pc_guidance,
 )
 
 
@@ -52,6 +56,44 @@ class TestPes2019Optimizer(unittest.TestCase):
             self.assertEqual(deleted, 2)
             self.assertEqual(freed, 15)
             self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_weak_pc_defaults_and_guidance(self) -> None:
+        cfg = BoosterConfig()
+        self.assertTrue(cfg.weak_pc_mode)
+        self.assertEqual(cfg.target_fps, 30)
+        self.assertFalse(cfg.clean_temp_on_launch)
+        text = " ".join(weak_pc_guidance(30))
+        self.assertIn("1280x720", text)
+        self.assertIn("High performance", text)
+        self.assertIn("الجماهير", text)
+
+    def test_reset_dll_directory(self) -> None:
+        calls = []
+        self.assertTrue(reset_dll_directory(r"C:\\Temp\\_MEI123", setter=calls.append))
+        self.assertEqual(calls, [None, r"C:\\Temp\\_MEI123"])
+        self.assertFalse(reset_dll_directory("", setter=calls.append))
+
+    def test_clean_temp_skips_mei(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            mei = Path(tmp) / "_MEI999"
+            mei.mkdir()
+            (mei / "keep.dll").write_bytes(b"x")
+            (Path(tmp) / "a.tmp").write_bytes(b"123")
+            deleted, freed = clean_temp_files(tmp)
+            self.assertEqual((deleted, freed), (1, 3))
+            self.assertTrue((mei / "keep.dll").exists())
+
+    def test_build_report(self) -> None:
+        report = build_report(
+            "D:/Games/PES2019.exe",
+            {"total_gb": 8.0, "used_gb": 5.0, "percent": 62.5},
+            [StepResult("Game DVR", True, "تم التعطيل"), StepResult("خطة الطاقة", False, "شغّل كمسؤول")],
+            target_fps=30,
+        )
+        self.assertIn("8.0", report)
+        self.assertIn("PES2019.exe", report)
+        self.assertIn("نجح", report)
+        self.assertIn("فشل", report)
 
     def test_get_ram_usage(self) -> None:
         ram = get_ram_usage()

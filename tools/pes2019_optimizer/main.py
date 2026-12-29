@@ -11,8 +11,9 @@ from tkinter import filedialog, messagebox
 from optimizer import (
     BALANCED_GUID,
     BoosterConfig,
-    HIGH_PERF_GUID,
-    clean_temp_files,
+    StepResult,
+    apply_optimizations,
+    build_report,
     find_pes2019_exe,
     find_settings_exe,
     get_ram_usage,
@@ -22,6 +23,7 @@ from optimizer import (
     set_fullscreen_optimizations,
     set_game_dvr,
     set_power_plan,
+    weak_pc_guidance,
 )
 
 
@@ -42,7 +44,7 @@ class Pes2019BoosterApp:
         self.root = root
         self.root.title("adomax | مُسرّع بيس 2019 للأجهزة الضعيفة")
         self.root.configure(bg="#0F172A")
-        self.root.geometry("680x620")
+        self.root.geometry("680x700")
         self.root.resizable(False, False)
 
         self.config = load_config(CONFIG_FILE)
@@ -53,6 +55,9 @@ class Pes2019BoosterApp:
         self.fullscreen_opt_var = tk.BooleanVar(value=self.config.disable_fullscreen_opt)
         self.game_dvr_var = tk.BooleanVar(value=self.config.disable_game_dvr)
         self.clean_temp_var = tk.BooleanVar(value=self.config.clean_temp_on_launch)
+        self.weak_pc_var = tk.BooleanVar(value=self.config.weak_pc_mode)
+        self.fps_var = tk.IntVar(value=self.config.target_fps if self.config.target_fps in (30, 60) else 30)
+        self.last_steps: list[StepResult] = []
 
         self._build_ui()
         self._refresh_ram()
@@ -143,7 +148,8 @@ class Pes2019BoosterApp:
             (self.high_perf_var, "تفعيل خطة الطاقة القصوى (High Performance Power Plan)"),
             (self.fullscreen_opt_var, "تعطيل Fullscreen Optimizations (يمنع التقطيع في ويندوز 10/11)"),
             (self.game_dvr_var, "تعطيل Game DVR وتسجيل الخلفية لتحسين الفريمات"),
-            (self.clean_temp_var, "تنظيف الملفات المؤقتة (%TEMP%) قبل التشغيل"),
+            (self.clean_temp_var, "تنظيف الملفات المؤقتة (%TEMP%) قبل التشغيل (اختياري)"),
+            (self.weak_pc_var, "وضع جهاز ضعيف / Match Low: 1280x720 + Low + Fullscreen من Settings.exe"),
         ]
         for var, label in options:
             tk.Checkbutton(
@@ -159,6 +165,15 @@ class Pes2019BoosterApp:
                 anchor="e",
                 justify=tk.RIGHT,
             ).pack(fill=tk.X, pady=2)
+
+        fps_frame = tk.Frame(opts_frame, bg="#0F172A")
+        fps_frame.pack(fill=tk.X, pady=(4, 2))
+        tk.Label(fps_frame, text="هدف الفريمات في وضع الجهاز الضعيف:", bg="#0F172A",
+                 fg="#E2E8F0", font=("Segoe UI", 10)).pack(side=tk.RIGHT)
+        for fps in (30, 60):
+            tk.Radiobutton(fps_frame, text=f"{fps} FPS", variable=self.fps_var, value=fps,
+                           bg="#0F172A", fg="#E2E8F0", selectcolor="#1E293B",
+                           activebackground="#0F172A", font=("Segoe UI", 10)).pack(side=tk.RIGHT, padx=6)
 
         # Action Buttons
         btn_frame = tk.Frame(self.root, bg="#0F172A", padx=16, pady=8)
@@ -205,6 +220,19 @@ class Pes2019BoosterApp:
 
         tk.Button(
             btn_frame,
+            text="📋 نسخ التقرير",
+            command=self.copy_report,
+            bg="#334155",
+            fg="white",
+            font=("Segoe UI", 9),
+            relief=tk.FLAT,
+            padx=10,
+            pady=10,
+            cursor="hand2",
+        ).pack(side=tk.LEFT, padx=(6, 0))
+
+        tk.Button(
+            btn_frame,
             text="♻️ استعادة الافتراضي",
             command=self.restore_defaults,
             bg="#475569",
@@ -219,7 +247,7 @@ class Pes2019BoosterApp:
         # Tips Box
         tips = tk.Label(
             self.root,
-            text="💡 نصيحة داخل Settings.exe للأجهزة الضعيفة: اختر دقة 1280x720، الجودة Low، و 60 FPS.",
+            text="💡 جهاز ضعيف/لاج الماتش: من Settings.exe اختر 1280x720 وLow و30 FPS وFullscreen، ومن Windows Graphics اختر High performance للعبة.",
             bg="#1E293B",
             fg="#FACC15",
             font=("Segoe UI", 9),
@@ -265,6 +293,8 @@ class Pes2019BoosterApp:
             disable_fullscreen_opt=self.fullscreen_opt_var.get(),
             disable_game_dvr=self.game_dvr_var.get(),
             clean_temp_on_launch=self.clean_temp_var.get(),
+            weak_pc_mode=self.weak_pc_var.get(),
+            target_fps=self.fps_var.get(),
         )
         save_config(self.config, CONFIG_FILE)
 
@@ -289,24 +319,25 @@ class Pes2019BoosterApp:
 
     def _apply_optimizations(self) -> None:
         self._save_current_config()
-        exe = self.path_var.get().strip()
+        self.last_steps = apply_optimizations(self.config)
+        for step in self.last_steps:
+            self._log(f"{step.name}: {step.message}")
+        if self.weak_pc_var.get():
+            for line in weak_pc_guidance(self.fps_var.get()):
+                self._log(line)
 
-        if self.clean_temp_var.get():
-            count, freed = clean_temp_files()
-            mb = freed / (1024 * 1024)
-            self._log(f"تنظيف المؤقت: تم حذف {count} عنصر ({mb:.1f} MB).")
-
-        if self.high_perf_var.get():
-            ok, msg = set_power_plan(HIGH_PERF_GUID)
-            self._log(msg if ok else f"خطة الطاقة: {msg}")
-
-        if self.fullscreen_opt_var.get() and exe:
-            ok, msg = set_fullscreen_optimizations(exe, disable=True)
-            self._log(msg)
-
-        if self.game_dvr_var.get():
-            ok, msg = set_game_dvr(enabled=False)
-            self._log(msg)
+    def copy_report(self) -> None:
+        self._save_current_config()
+        report = build_report(
+            self.path_var.get().strip(),
+            get_ram_usage(),
+            self.last_steps,
+            target_fps=self.fps_var.get(),
+        )
+        self.root.clipboard_clear()
+        self.root.clipboard_append(report)
+        self.root.update()
+        self._log("تم نسخ التقرير؛ الصقه في الجروب لو اللاج لسه موجود.")
 
     def apply_only(self) -> None:
         self._apply_optimizations()
@@ -316,6 +347,7 @@ class Pes2019BoosterApp:
         self._apply_optimizations()
         exe = self.path_var.get().strip()
         ok, msg = launch_pes2019(exe, high_priority=self.high_priority_var.get())
+        self.last_steps.append(StepResult("تشغيل اللعبة", ok, msg))
         self._log(msg)
         if not ok:
             messagebox.showwarning("تنبيه", msg)

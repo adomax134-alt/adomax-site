@@ -7,6 +7,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass, asdict
 from pathlib import Path
@@ -35,7 +36,86 @@ class BoosterConfig:
     high_perf_power: bool = True
     disable_fullscreen_opt: bool = True
     disable_game_dvr: bool = True
-    clean_temp_on_launch: bool = True
+    # Optional and off by default: aggressive temp cleaning can slow the
+    # first launch and must never touch PyInstaller's own _MEI folder.
+    clean_temp_on_launch: bool = False
+    weak_pc_mode: bool = True
+    target_fps: int = 30
+
+
+@dataclass
+class StepResult:
+    name: str
+    ok: bool
+    message: str
+
+
+# Recommended in-game profile for weak PCs / in-match lag. These are
+# guidance for Settings.exe; the tool does not edit game files.
+WEAK_PC_PROFILE = {
+    "resolution": "1280x720",
+    "quality": "Low",
+    "fps_options": (30, 60),
+    "display_mode": "Fullscreen",
+}
+
+
+def weak_pc_guidance(target_fps: int = 30) -> List[str]:
+    fps = target_fps if target_fps in WEAK_PC_PROFILE["fps_options"] else 30
+    return [
+        f"من Settings.exe: الدقة {WEAK_PC_PROFILE['resolution']}، الجودة Low، "
+        f"و{fps} FPS، ووضع العرض Fullscreen.",
+        "لو اللاج لسه موجود جوه الماتش جرّب 30 FPS؛ أخف على الأجهزة الضعيفة من 60.",
+        "من Windows: الإعدادات > النظام > الشاشة > الرسومات (Graphics)، "
+        "ضيف PES2019.exe واختر High performance عشان اللعبة تستخدم كرت الشاشة الحقيقي.",
+        "الجماهير: مفيش إعداد رسمي مؤكد في PES 2019 لحذفها؛ حذفها بيحتاج "
+        "تعديل ملفات اللعبة (patch/cpk) فالأداة مش بتعمله حاليًا.",
+    ]
+
+
+def reset_dll_directory(meipass: Optional[str] = None, setter=None) -> bool:
+    """Stop the game inheriting PyInstaller's DLL search path (_MEI).
+
+    When frozen with --onefile, clear the DLL directory then restore it to
+    our own extraction folder, so PES2019.exe does not keep _MEI locked
+    (the cleanup error Abdo saw). No-op when not frozen / not Windows.
+    """
+    base = meipass if meipass is not None else getattr(sys, "_MEIPASS", None)
+    if not base:
+        return False
+    try:
+        if setter is None:
+            if not IS_WINDOWS:
+                return False
+            import ctypes
+
+            setter = ctypes.windll.kernel32.SetDllDirectoryW  # type: ignore[attr-defined]
+        setter(None)
+        setter(base)
+        return True
+    except Exception:
+        return False
+
+
+def build_report(
+    pes_exe_path: str,
+    ram: Dict[str, float],
+    steps: List[StepResult],
+    target_fps: int = 30,
+) -> str:
+    lines = ["تقرير adomax — مُسرّع بيس 2019"]
+    if ram.get("total_gb"):
+        lines.append(
+            f"الرام: {ram['used_gb']} / {ram['total_gb']} GB ({ram['percent']:.0f}%)"
+        )
+    else:
+        lines.append("الرام: غير معروفة")
+    lines.append(f"مسار اللعبة: {pes_exe_path or 'غير محدد'}")
+    lines.append(f"وضع الجهاز الضعيف: 1280x720 / Low / {target_fps} FPS / Fullscreen")
+    for step in steps:
+        mark = "نجح" if step.ok else "فشل"
+        lines.append(f"- {step.name}: {mark} — {step.message}")
+    return "\n".join(lines)
 
 
 def load_config(config_path: Path) -> BoosterConfig:
@@ -78,8 +158,14 @@ def clean_temp_files(target_dir: Optional[str] = None) -> Tuple[int, int]:
     if not os.path.isdir(temp_dir):
         return 0, 0
 
+    own_meipass = getattr(sys, "_MEIPASS", None)
     for entry in os.scandir(temp_dir):
-        # Safety: avoid deleting our own python temp markers if any, just skip errors
+        # Never delete PyInstaller's extraction folder (_MEI...) while the
+        # frozen tool is running from it; skip locked entries silently.
+        if entry.name.startswith("_MEI"):
+            continue
+        if own_meipass and os.path.abspath(entry.path) == os.path.abspath(own_meipass):
+            continue
         try:
             if entry.is_file(follow_symlinks=False):
                 size = entry.stat().st_size
@@ -182,6 +268,7 @@ def launch_pes2019(exe_path: str, high_priority: bool = True) -> Tuple[bool, str
     if not IS_WINDOWS:
         return False, "تشغيل اللعبة متاح على نظام Windows فقط."
     try:
+        reset_dll_directory()
         creation_flags = 0x00000080 if high_priority else 0  # HIGH_PRIORITY_CLASS
         subprocess.Popen(
             [exe_path],
@@ -241,3 +328,27 @@ def get_ram_usage() -> Dict[str, float]:
         except Exception:
             pass
     return {"total_gb": 0.0, "used_gb": 0.0, "percent": 0.0}
+
+
+def apply_optimizations(config: BoosterConfig) -> List[StepResult]:
+    """Run the enabled optimization steps and report each result."""
+    steps: List[StepResult] = []
+    if config.clean_temp_on_launch:
+        count, freed = clean_temp_files()
+        steps.append(
+            StepResult(
+                "تنظيف المؤقت",
+                True,
+                f"تم حذف {count} عنصر ({freed / (1024 * 1024):.1f} MB)، مع تخطي مجلدات _MEI.",
+            )
+        )
+    if config.high_perf_power:
+        ok, msg = set_power_plan(HIGH_PERF_GUID)
+        steps.append(StepResult("خطة الطاقة", ok, msg))
+    if config.disable_fullscreen_opt and config.pes_exe_path:
+        ok, msg = set_fullscreen_optimizations(config.pes_exe_path, disable=True)
+        steps.append(StepResult("Fullscreen Optimizations", ok, msg))
+    if config.disable_game_dvr:
+        ok, msg = set_game_dvr(enabled=False)
+        steps.append(StepResult("Game DVR", ok, msg))
+    return steps
