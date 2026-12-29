@@ -41,6 +41,8 @@ class BoosterConfig:
     clean_temp_on_launch: bool = False
     weak_pc_mode: bool = True
     target_fps: int = 30
+    # Anti-lag: force discrete GPU + Windows Game Mode (HKCU, reversible).
+    anti_lag_mode: bool = True
 
 
 @dataclass
@@ -68,6 +70,10 @@ def weak_pc_guidance(target_fps: int = 30) -> List[str]:
         "لو اللاج لسه موجود جوه الماتش جرّب 30 FPS؛ أخف على الأجهزة الضعيفة من 60.",
         "من Windows: الإعدادات > النظام > الشاشة > الرسومات (Graphics)، "
         "ضيف PES2019.exe واختر High performance عشان اللعبة تستخدم كرت الشاشة الحقيقي.",
+        "الشاشة: لو معدل تحديثها أعلى من 60Hz نزّله 60Hz من إعدادات العرض؛ "
+        "PES 2019 بيتلخبط فوق 60Hz وده يعمل تقطيع مش من الجهاز.",
+        "اقفل البرامج التقيلة في الخلفية قبل الماتش (متصفح/تسجيل/تحديثات)، "
+        "ولو بتلعب أونلاين وصّل كابل بدل الواي فاي عشان لاج الشبكة.",
         "الجماهير: مفيش إعداد رسمي مؤكد في PES 2019 لحذفها؛ حذفها بيحتاج "
         "تعديل ملفات اللعبة (patch/cpk) فالأداة مش بتعمله حاليًا.",
     ]
@@ -261,6 +267,50 @@ def set_game_dvr(enabled: bool = False) -> Tuple[bool, str]:
         return False, str(exc)
 
 
+def set_gpu_preference(exe_path: str, high_performance: bool = True) -> Tuple[bool, str]:
+    """Force Windows to run PES2019.exe on the discrete GPU (anti-lag).
+
+    Writes HKCU DirectX UserGpuPreferences, the same store the Windows
+    Graphics settings page uses. GpuPreference=2 is High performance.
+    Removing restores the Windows default choice.
+    """
+    if not exe_path:
+        return False, "لم يتم تحديد مسار PES2019.exe."
+    if not IS_WINDOWS:
+        return False, "اختيار كرت الشاشة متاح على Windows فقط."
+    try:
+        import winreg  # type: ignore[import-not-found]
+
+        subkey = r"Software\Microsoft\DirectX\UserGpuPreferences"
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, subkey) as key:
+            if high_performance:
+                winreg.SetValueEx(key, exe_path, 0, winreg.REG_SZ, "GpuPreference=2;")
+                return True, "تم تثبيت كرت الشاشة الحقيقي (High performance) للعبة."
+            try:
+                winreg.DeleteValue(key, exe_path)
+            except FileNotFoundError:
+                pass
+            return True, "تمت استعادة اختيار كرت الشاشة الافتراضي."
+    except Exception as exc:
+        return False, str(exc)
+
+
+def set_game_mode(enabled: bool = True) -> Tuple[bool, str]:
+    """Enable/disable Windows Game Mode (HKCU GameBar keys, reversible)."""
+    if not IS_WINDOWS:
+        return False, "Game Mode متاح على Windows فقط."
+    try:
+        import winreg  # type: ignore[import-not-found]
+
+        val = 1 if enabled else 0
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\GameBar") as key:
+            winreg.SetValueEx(key, "AllowAutoGameMode", 0, winreg.REG_DWORD, val)
+            winreg.SetValueEx(key, "AutoGameModeEnabled", 0, winreg.REG_DWORD, val)
+        return True, "تم تفعيل Game Mode لتقليل اللاج." if enabled else "تم تعطيل Game Mode."
+    except Exception as exc:
+        return False, str(exc)
+
+
 def launch_pes2019(exe_path: str, high_priority: bool = True) -> Tuple[bool, str]:
     """Launch PES2019.exe, optionally with HIGH_PRIORITY_CLASS on Windows."""
     if not exe_path or not os.path.isfile(exe_path):
@@ -351,4 +401,10 @@ def apply_optimizations(config: BoosterConfig) -> List[StepResult]:
     if config.disable_game_dvr:
         ok, msg = set_game_dvr(enabled=False)
         steps.append(StepResult("Game DVR", ok, msg))
+    if config.anti_lag_mode:
+        if config.pes_exe_path:
+            ok, msg = set_gpu_preference(config.pes_exe_path, high_performance=True)
+            steps.append(StepResult("كرت الشاشة الحقيقي", ok, msg))
+        ok, msg = set_game_mode(enabled=True)
+        steps.append(StepResult("Game Mode", ok, msg))
     return steps

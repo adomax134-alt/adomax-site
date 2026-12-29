@@ -66,6 +66,8 @@ class TestPes2019Optimizer(unittest.TestCase):
         self.assertIn("1280x720", text)
         self.assertIn("High performance", text)
         self.assertIn("الجماهير", text)
+        self.assertIn("60Hz", text)
+        self.assertTrue(cfg.anti_lag_mode)
 
     def test_reset_dll_directory(self) -> None:
         calls = []

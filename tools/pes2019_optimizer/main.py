@@ -22,6 +22,8 @@ from optimizer import (
     save_config,
     set_fullscreen_optimizations,
     set_game_dvr,
+    set_game_mode,
+    set_gpu_preference,
     set_power_plan,
     weak_pc_guidance,
 )
@@ -56,6 +58,7 @@ class Pes2019BoosterApp:
         self.game_dvr_var = tk.BooleanVar(value=self.config.disable_game_dvr)
         self.clean_temp_var = tk.BooleanVar(value=self.config.clean_temp_on_launch)
         self.weak_pc_var = tk.BooleanVar(value=self.config.weak_pc_mode)
+        self.anti_lag_var = tk.BooleanVar(value=self.config.anti_lag_mode)
         self.fps_var = tk.IntVar(value=self.config.target_fps if self.config.target_fps in (30, 60) else 30)
         self.last_steps: list[StepResult] = []
 
@@ -150,6 +153,7 @@ class Pes2019BoosterApp:
             (self.game_dvr_var, "تعطيل Game DVR وتسجيل الخلفية لتحسين الفريمات"),
             (self.clean_temp_var, "تنظيف الملفات المؤقتة (%TEMP%) قبل التشغيل (اختياري)"),
             (self.weak_pc_var, "وضع جهاز ضعيف / Match Low: 1280x720 + Low + Fullscreen من Settings.exe"),
+            (self.anti_lag_var, "ضد اللاج: تثبيت كرت الشاشة الحقيقي + تفعيل Game Mode"),
         ]
         for var, label in options:
             tk.Checkbutton(
@@ -295,6 +299,7 @@ class Pes2019BoosterApp:
             clean_temp_on_launch=self.clean_temp_var.get(),
             weak_pc_mode=self.weak_pc_var.get(),
             target_fps=self.fps_var.get(),
+            anti_lag_mode=self.anti_lag_var.get(),
         )
         save_config(self.config, CONFIG_FILE)
 
@@ -333,6 +338,7 @@ class Pes2019BoosterApp:
             get_ram_usage(),
             self.last_steps,
             target_fps=self.fps_var.get(),
+            anti_lag_mode=self.anti_lag_var.get(),
         )
         self.root.clipboard_clear()
         self.root.clipboard_append(report)
@@ -372,6 +378,11 @@ class Pes2019BoosterApp:
             self._log(msg2)
         _, msg3 = set_game_dvr(enabled=True)
         self._log(msg3)
+        if exe:
+            _, msg4 = set_gpu_preference(exe, high_performance=False)
+            self._log(msg4)
+        _, msg5 = set_game_mode(enabled=False)
+        self._log(msg5)
 
     def _refresh_ram(self) -> None:
         ram = get_ram_usage()
