@@ -1,78 +1,51 @@
 document.addEventListener("DOMContentLoaded", () => {
   const appsGrid = document.getElementById("apps-grid");
   const searchInput = document.getElementById("app-search");
+  const emptyMessage = document.getElementById("apps-empty");
   const tabButtons = document.querySelectorAll(".tab-btn");
 
-  let allApps = [];
+  if (!appsGrid) return;
+
+  const cards = Array.prototype.slice.call(appsGrid.querySelectorAll(".app-card"));
   let activeFilter = "all";
 
-  function renderApps() {
-    if (!appsGrid) return;
+  function searchText(card) {
+    if (card.dataset.search) return card.dataset.search.toLowerCase();
+    return (card.textContent || "").toLowerCase();
+  }
+
+  function applyFilter() {
     const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+    let visible = 0;
 
-    const filtered = allApps.filter((app) => {
-      const matchesCat = activeFilter === "all" || app.category === activeFilter;
-      const matchesQuery =
-        !query ||
-        app.name.toLowerCase().includes(query) ||
-        app.description.toLowerCase().includes(query) ||
-        app.category_label.toLowerCase().includes(query);
-      return matchesCat && matchesQuery;
+    cards.forEach((card) => {
+      const matchesCategory = activeFilter === "all" || card.dataset.category === activeFilter;
+      const matchesQuery = !query || searchText(card).indexOf(query) !== -1;
+      const show = matchesCategory && matchesQuery;
+      card.hidden = !show;
+      if (show) visible += 1;
     });
 
-    if (filtered.length === 0) {
-      appsGrid.innerHTML = '<div class="card">لا توجد تطبيقات مطابقة لبحثك حالياً.</div>';
-      return;
-    }
-
-    appsGrid.innerHTML = "";
-    filtered.forEach((app) => {
-      const card = document.createElement("article");
-      card.className = "card app-card";
-      card.innerHTML = `
-        <div>
-          <div class="app-card-top">
-            <span class="app-badge">${app.category_label}</span>
-            <span class="app-meta">v${app.version} · ${app.size}</span>
-          </div>
-          <h3>${app.name}</h3>
-          <p>${app.description}</p>
-        </div>
-        <div class="app-actions">
-          <a href="${app.download_url}" download class="btn btn-primary btn-sm">${app.download_label}</a>
-          ${
-            app.secondary_url
-              ? `<a href="${app.secondary_url}" class="btn btn-secondary btn-sm">${app.secondary_label}</a>`
-              : ""
-          }
-        </div>
-      `;
-      appsGrid.appendChild(card);
-    });
+    if (emptyMessage) emptyMessage.hidden = visible !== 0;
   }
 
   tabButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      tabButtons.forEach((b) => b.classList.remove("active"));
+      tabButtons.forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
       btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
       activeFilter = btn.dataset.filter || "all";
-      renderApps();
+      applyFilter();
     });
   });
 
   if (searchInput) {
-    searchInput.addEventListener("input", renderApps);
+    searchInput.addEventListener("input", applyFilter);
+    searchInput.addEventListener("search", applyFilter);
   }
 
-  fetch("apps.json")
-    .then((res) => res.json())
-    .then((data) => {
-      allApps = Array.isArray(data) ? data : [];
-      renderApps();
-    })
-    .catch(() => {
-      if (appsGrid) {
-        appsGrid.innerHTML = '<div class="card">تعذر تحميل قائمة التطبيقات، يرجى تحديث الصفحة.</div>';
-      }
-    });
+  applyFilter();
 });
