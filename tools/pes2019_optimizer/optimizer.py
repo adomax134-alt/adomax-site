@@ -103,11 +103,82 @@ def reset_dll_directory(meipass: Optional[str] = None, setter=None) -> bool:
         return False
 
 
+def get_display_refresh_hz(enum_settings=None) -> Optional[int]:
+    """Current primary-display refresh rate in Hz, or None if unknown.
+
+    Detection only: the tool never changes display settings itself.
+    ``enum_settings`` is injectable for tests; on Windows it defaults to
+    EnumDisplaySettingsW with ENUM_CURRENT_SETTINGS.
+    """
+    try:
+        if enum_settings is not None:
+            hz = enum_settings()
+            return int(hz) if hz else None
+        if not IS_WINDOWS:
+            return None
+        import ctypes
+
+        class DEVMODEW(ctypes.Structure):
+            _fields_ = [
+                ("dmDeviceName", ctypes.c_wchar * 32),
+                ("dmSpecVersion", ctypes.c_ushort),
+                ("dmDriverVersion", ctypes.c_ushort),
+                ("dmSize", ctypes.c_ushort),
+                ("dmDriverExtra", ctypes.c_ushort),
+                ("dmFields", ctypes.c_ulong),
+                ("dmPositionX", ctypes.c_long),
+                ("dmPositionY", ctypes.c_long),
+                ("dmDisplayOrientation", ctypes.c_ulong),
+                ("dmDisplayFixedOutput", ctypes.c_ulong),
+                ("dmColor", ctypes.c_short),
+                ("dmDuplex", ctypes.c_short),
+                ("dmYResolution", ctypes.c_short),
+                ("dmTTOption", ctypes.c_short),
+                ("dmCollate", ctypes.c_short),
+                ("dmFormName", ctypes.c_wchar * 32),
+                ("dmLogPixels", ctypes.c_ushort),
+                ("dmBitsPerPel", ctypes.c_ulong),
+                ("dmPelsWidth", ctypes.c_ulong),
+                ("dmPelsHeight", ctypes.c_ulong),
+                ("dmDisplayFlags", ctypes.c_ulong),
+                ("dmDisplayFrequency", ctypes.c_ulong),
+            ]
+
+        devmode = DEVMODEW()
+        devmode.dmSize = ctypes.sizeof(DEVMODEW)
+        ENUM_CURRENT_SETTINGS = -1
+        ok = ctypes.windll.user32.EnumDisplaySettingsW(  # type: ignore[attr-defined]
+            None, ENUM_CURRENT_SETTINGS, ctypes.byref(devmode)
+        )
+        if not ok or not devmode.dmDisplayFrequency:
+            return None
+        return int(devmode.dmDisplayFrequency)
+    except Exception:
+        return None
+
+
+def refresh_rate_guidance(hz: Optional[int]) -> Tuple[bool, str]:
+    """(ok, message) for the detected refresh rate; guidance only."""
+    if hz is None:
+        return False, (
+            "معدل تحديث الشاشة غير معروف؛ لو شاشتك أعلى من 60Hz نزّلها "
+            "60Hz من الإعدادات > النظام > الشاشة > العرض المتقدم قبل الماتش."
+        )
+    if hz > 60:
+        return False, (
+            f"الشاشة على {hz}Hz؛ PES 2019 بيتلخبط فوق 60Hz. نزّلها 60Hz من "
+            "الإعدادات > النظام > الشاشة > العرض المتقدم > معدل التحديث قبل الماتش."
+        )
+    return True, f"الشاشة على {hz}Hz، مناسب لـPES 2019."
+
+
 def build_report(
     pes_exe_path: str,
     ram: Dict[str, float],
     steps: List[StepResult],
     target_fps: int = 30,
+    anti_lag_mode: bool = False,
+    display_refresh_hz: Optional[int] = None,
 ) -> str:
     lines = ["تقرير adomax — مُسرّع بيس 2019"]
     if ram.get("total_gb"):
@@ -118,6 +189,9 @@ def build_report(
         lines.append("الرام: غير معروفة")
     lines.append(f"مسار اللعبة: {pes_exe_path or 'غير محدد'}")
     lines.append(f"وضع الجهاز الضعيف: 1280x720 / Low / {target_fps} FPS / Fullscreen")
+    lines.append(f"وضع ضد اللاج: {'مفعّل' if anti_lag_mode else 'غير مفعّل'}")
+    if display_refresh_hz:
+        lines.append(f"معدل تحديث الشاشة: {display_refresh_hz}Hz")
     for step in steps:
         mark = "نجح" if step.ok else "فشل"
         lines.append(f"- {step.name}: {mark} — {step.message}")
@@ -267,40 +341,68 @@ def set_game_dvr(enabled: bool = False) -> Tuple[bool, str]:
         return False, str(exc)
 
 
-def set_gpu_preference(exe_path: str, high_performance: bool = True) -> Tuple[bool, str]:
+def _load_winreg(winreg_module=None):
+    if winreg_module is not None:
+        return winreg_module
+    import winreg  # type: ignore[import-not-found]
+
+    return winreg
+
+
+def set_gpu_preference(
+    exe_path: str, high_performance: bool = True, winreg_module=None
+) -> Tuple[bool, str]:
     """Force Windows to run PES2019.exe on the discrete GPU (anti-lag).
 
     Writes HKCU DirectX UserGpuPreferences, the same store the Windows
     Graphics settings page uses. GpuPreference=2 is High performance.
-    Removing restores the Windows default choice.
+    Other tokens already stored for the exe are preserved. Removing the
+    GpuPreference token restores the Windows default choice.
     """
     if not exe_path:
         return False, "لم يتم تحديد مسار PES2019.exe."
-    if not IS_WINDOWS:
+    if not IS_WINDOWS and winreg_module is None:
         return False, "اختيار كرت الشاشة متاح على Windows فقط."
     try:
-        import winreg  # type: ignore[import-not-found]
+        winreg = _load_winreg(winreg_module)
 
         subkey = r"Software\Microsoft\DirectX\UserGpuPreferences"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, subkey) as key:
-            if high_performance:
-                winreg.SetValueEx(key, exe_path, 0, winreg.REG_SZ, "GpuPreference=2;")
-                return True, "تم تثبيت كرت الشاشة الحقيقي (High performance) للعبة."
             try:
-                winreg.DeleteValue(key, exe_path)
+                existing, _ = winreg.QueryValueEx(key, exe_path)
             except FileNotFoundError:
-                pass
+                existing = ""
+            tokens = [
+                t.strip()
+                for t in str(existing or "").split(";")
+                if t.strip() and not t.strip().lower().startswith("gpupreference=")
+            ]
+            if high_performance:
+                tokens.insert(0, "GpuPreference=2")
+                winreg.SetValueEx(key, exe_path, 0, winreg.REG_SZ, ";".join(tokens) + ";")
+                return True, "تم تثبيت كرت الشاشة الحقيقي (High performance) للعبة."
+            if tokens:
+                winreg.SetValueEx(key, exe_path, 0, winreg.REG_SZ, ";".join(tokens) + ";")
+            else:
+                try:
+                    winreg.DeleteValue(key, exe_path)
+                except FileNotFoundError:
+                    pass
             return True, "تمت استعادة اختيار كرت الشاشة الافتراضي."
     except Exception as exc:
         return False, str(exc)
 
 
-def set_game_mode(enabled: bool = True) -> Tuple[bool, str]:
-    """Enable/disable Windows Game Mode (HKCU GameBar keys, reversible)."""
-    if not IS_WINDOWS:
+def set_game_mode(enabled: bool = True, winreg_module=None) -> Tuple[bool, str]:
+    """Enable/disable Windows Game Mode (HKCU GameBar keys, reversible).
+
+    Distinct from Game DVR background recording, which the tool disables
+    separately in set_game_dvr.
+    """
+    if not IS_WINDOWS and winreg_module is None:
         return False, "Game Mode متاح على Windows فقط."
     try:
-        import winreg  # type: ignore[import-not-found]
+        winreg = _load_winreg(winreg_module)
 
         val = 1 if enabled else 0
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\GameBar") as key:
@@ -407,4 +509,7 @@ def apply_optimizations(config: BoosterConfig) -> List[StepResult]:
             steps.append(StepResult("كرت الشاشة الحقيقي", ok, msg))
         ok, msg = set_game_mode(enabled=True)
         steps.append(StepResult("Game Mode", ok, msg))
+        # Detection + guidance only; never change display settings here.
+        ok, msg = refresh_rate_guidance(get_display_refresh_hz())
+        steps.append(StepResult("معدل تحديث الشاشة", ok, msg))
     return steps

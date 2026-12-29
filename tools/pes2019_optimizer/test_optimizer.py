@@ -13,12 +13,49 @@ from optimizer import (
     clean_temp_files,
     find_pes2019_exe,
     find_settings_exe,
+    get_display_refresh_hz,
     get_ram_usage,
     load_config,
+    refresh_rate_guidance,
     reset_dll_directory,
     save_config,
+    set_game_mode,
+    set_gpu_preference,
     weak_pc_guidance,
 )
+
+
+class FakeWinreg:
+    HKEY_CURRENT_USER = "HKCU"
+    REG_SZ = 1
+    REG_DWORD = 4
+
+    def __init__(self, values=None):
+        self.store = dict(values or {})  # (subkey, name) -> value
+        self._subkey = None
+
+    def CreateKey(self, hive, subkey):
+        self._subkey = subkey
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def QueryValueEx(self, key, name):
+        if (self._subkey, name) not in self.store:
+            raise FileNotFoundError(name)
+        return self.store[(self._subkey, name)], self.REG_SZ
+
+    def SetValueEx(self, key, name, reserved, reg_type, value):
+        self.store[(self._subkey, name)] = value
+
+    def DeleteValue(self, key, name):
+        if (self._subkey, name) not in self.store:
+            raise FileNotFoundError(name)
+        del self.store[(self._subkey, name)]
 
 
 class TestPes2019Optimizer(unittest.TestCase):
@@ -96,6 +133,46 @@ class TestPes2019Optimizer(unittest.TestCase):
         self.assertIn("PES2019.exe", report)
         self.assertIn("نجح", report)
         self.assertIn("فشل", report)
+
+    def test_gpu_preference_preserves_other_tokens(self) -> None:
+        subkey = r"Software\Microsoft\DirectX\UserGpuPreferences"
+        exe = r"D:\Games\PES2019.exe"
+        fake = FakeWinreg({(subkey, exe): "GpuPreference=1;OtherSetting=7;"})
+        ok, _ = set_gpu_preference(exe, True, winreg_module=fake)
+        self.assertTrue(ok)
+        self.assertEqual(fake.store[(subkey, exe)], "GpuPreference=2;OtherSetting=7;")
+        ok, _ = set_gpu_preference(exe, False, winreg_module=fake)
+        self.assertTrue(ok)
+        self.assertEqual(fake.store[(subkey, exe)], "OtherSetting=7;")
+        self.assertFalse(set_gpu_preference("", True, winreg_module=fake)[0])
+
+    def test_game_mode_registry(self) -> None:
+        fake = FakeWinreg()
+        ok, _ = set_game_mode(True, winreg_module=fake)
+        self.assertTrue(ok)
+        subkey = r"Software\Microsoft\GameBar"
+        self.assertEqual(fake.store[(subkey, "AutoGameModeEnabled")], 1)
+        self.assertEqual(fake.store[(subkey, "AllowAutoGameMode")], 1)
+
+    def test_refresh_rate_detection_and_guidance(self) -> None:
+        self.assertEqual(get_display_refresh_hz(enum_settings=lambda: 144), 144)
+        self.assertIsNone(get_display_refresh_hz(enum_settings=lambda: 0))
+        ok, msg = refresh_rate_guidance(144)
+        self.assertFalse(ok)
+        self.assertIn("60Hz", msg)
+        self.assertTrue(refresh_rate_guidance(60)[0])
+        self.assertFalse(refresh_rate_guidance(None)[0])
+
+    def test_report_anti_lag_and_refresh(self) -> None:
+        report = build_report(
+            "D:/Games/PES2019.exe",
+            {"total_gb": 8.0, "used_gb": 5.0, "percent": 62.5},
+            [StepResult("كرت الشاشة الحقيقي", True, "تم التثبيت")],
+            anti_lag_mode=True,
+            display_refresh_hz=144,
+        )
+        self.assertIn("ضد اللاج: مفعّل", report)
+        self.assertIn("144Hz", report)
 
     def test_get_ram_usage(self) -> None:
         ram = get_ram_usage()

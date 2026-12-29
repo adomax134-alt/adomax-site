@@ -16,6 +16,7 @@ from optimizer import (
     build_report,
     find_pes2019_exe,
     find_settings_exe,
+    get_display_refresh_hz,
     get_ram_usage,
     launch_pes2019,
     load_config,
@@ -339,6 +340,7 @@ class Pes2019BoosterApp:
             self.last_steps,
             target_fps=self.fps_var.get(),
             anti_lag_mode=self.anti_lag_var.get(),
+            display_refresh_hz=get_display_refresh_hz(),
         )
         self.root.clipboard_clear()
         self.root.clipboard_append(report)
