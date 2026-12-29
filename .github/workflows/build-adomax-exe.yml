@@ -1,0 +1,32 @@
+name: build-adomax-exe
+on:
+  push:
+    branches: [build-adomax-exe]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - shell: pwsh
+        run: |
+          $app = Get-ChildItem -Recurse -Filter optimizer.py | Select-Object -First 1
+          if (-not $app) {
+            Expand-Archive downloads/adomax.zip -DestinationPath src
+            $app = Get-ChildItem src -Recurse -Filter optimizer.py | Select-Object -First 1
+          }
+          if (-not $app) { throw "optimizer.py not found" }
+          $dir = $app.DirectoryName
+          pip install pyinstaller
+          if (Test-Path "$dir/requirements.txt") { pip install -r "$dir/requirements.txt" }
+          pyinstaller --onefile --windowed --name adomax "$dir/main.py"
+          Get-FileHash dist/adomax.exe -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v6
+        with:
+          name: adomax-exe
+          path: dist/adomax.exe
+          if-no-files-found: error
